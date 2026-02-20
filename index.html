@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Language Quiz App</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: linear-gradient(120deg,#667eea,#764ba2);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+  padding: 10px;
+}
+
+.card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  box-shadow: 0 15px 35px rgba(0,0,0,0.25);
+}
+
+h2 {
+  font-size: 24px;
+  color: #333;
+  word-wrap: break-word;
+}
+
+input {
+  padding: 12px;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #ccc;
+  font-size: 16px;
+  box-sizing: border-box;
+}
+
+.buttonRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+button {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  color: white;
+  font-weight: bold;
+  transition: 0.2s;
+  font-size: 14px;
+}
+
+button:hover { transform: scale(1.03); }
+
+.submit { background: #28a745; }
+.next { background: #007bff; }
+.speak { background: #6f42c1; }
+.show { background: #e91e63; }
+
+.toggle {
+  width: 100%;
+  margin-bottom: 8px;
+  background: #ff9800;
+  font-size: 14px;
+}
+
+#result { margin-top: 10px; font-weight: bold; }
+#score { margin-top: 5px; color: #555; }
+#correctBox { margin-top: 8px; color: #e91e63; font-weight: bold; }
+
+/* Small Screen Extra Fix */
+@media (max-width: 380px) {
+  h2 { font-size: 20px; }
+  button { font-size: 12px; padding: 10px; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+
+  <button class="toggle" onclick="toggleMode()" id="modeBtn">
+    Mode: Random 🎲
+  </button>
+
+  <button class="toggle" onclick="toggleDirection()" id="dirBtn">
+    Direction: EN → DE 🌍
+  </button>
+
+  <h2 id="word">Word</h2>
+
+  <input id="answerInput" placeholder="Type answer">
+
+  <div class="buttonRow">
+    <button class="submit" onclick="checkAnswer()">Submit</button>
+    <button class="next" onclick="newWord()">Next</button>
+  </div>
+
+  <div class="buttonRow">
+    <button class="speak" onclick="repeatSpeak()">🔊 Speak</button>
+    <button class="show" id="showBtn" onclick="showCorrect()" style="display:none;">
+      Show
+    </button>
+  </div>
+
+  <div id="correctBox"></div>
+
+  <p id="result"></p>
+  <p id="score">Score: 0</p>
+
+</div>
+
+<script>
+const words = [
+{en:"Sunday",de:"Sonntag",art:"der"},
+{en:"evening",de:"Abend",art:"der"},
+{en:"cake",de:"Kuchen",art:"der"},
+{en:"price",de:"Preis",art:"der"},
+{en:"fish",de:"Fisch",art:"der"},
+{en:"salad",de:"Salat",art:"der"},
+{en:"yogurt",de:"Joghurt",art:"der"},
+{en:"apple",de:"Apfel",art:"der"},
+{en:"computer",de:"Computer",art:"der"},
+{en:"city map",de:"Stadtplan",art:"der"},
+{en:"market",de:"Markt",art:"der"},
+{en:"sport",de:"Sport",art:"der"},
+{en:"trip",de:"Ausflug",art:"der"},
+{en:"friend",de:"Freund",art:"der"},
+{en:"teacher",de:"Lehrer",art:"der"},
+{en:"father",de:"Vater",art:"der"},
+{en:"winter",de:"Winter",art:"der"},
+{en:"summer",de:"Sommer",art:"der"},
+{en:"floor",de:"Stock",art:"der"},
+{en:"balcony",de:"Balkon",art:"der"},
+{en:"vacation",de:"Urlaub",art:"der"},
+{en:"suitcase",de:"Koffer",art:"der"},
+{en:"cupboard",de:"Schrank",art:"der"},
+{en:"place",de:"Platz",art:"der"},
+
+{en:"stove",de:"Herd",art:"der"},
+{en:"fridge",de:"Kühlschrank",art:"der"},
+{en:"table",de:"Tisch",art:"der"},
+{en:"birthday",de:"Geburtstag",art:"der"},
+{en:"language course",de:"Sprachkurs",art:"der"},
+{en:"elevator",de:"Aufzug",art:"der"},
+{en:"train",de:"Zug",art:"der"},
+{en:"CD player",de:"CD Spieler",art:"der"},
+{en:"chair",de:"Stuhl",art:"der"},
+{en:"pencil",de:"Bleistift",art:"der"},
+{en:"appointment",de:"Termin",art:"der"},
+{en:"key",de:"Schlüssel",art:"der"},
+{en:"main railway station",de:"Hauptbahnhof",art:"der"},
+{en:"tea",de:"Tee",art:"der"},
+{en:"dog",de:"Hund",art:"der"},
+{en:"ID card",de:"Ausweis",art:"der"},
+{en:"dream job",de:"Traumberuf",art:"der"},
+{en:"favorite sport",de:"Lieblingssport",art:"der"},
+{en:"workplace",de:"Arbeitsplatz",art:"der"},
+{en:"fun",de:"Spaß",art:"der"},
+{en:"spoon",de:"Löffel",art:"der"},
+{en:"coat",de:"Mantel",art:"der"},
+{en:"TV",de:"Fernseher",art:"der"},
+{en:"juice",de:"Saft",art:"der"},
+{en:"plate/dish",de:"Teller",art:"der"},
+
+  
+];
+
+
+
+let currentIndex = 0;
+let currentWord = {};
+let randomMode = true;
+let score = 0;
+let directionENtoDE = true;
+let lastLang = "en-US";
+
+function speak(text, lang="en-US") {
+  window.speechSynthesis.cancel();
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.lang = lang;
+  window.speechSynthesis.speak(speech);
+}
+
+function repeatSpeak() {
+  speak(word.innerText, lastLang);
+}
+
+function toggleMode() {
+  randomMode = !randomMode;
+  modeBtn.innerText = randomMode ? "Mode: Random 🎲" : "Mode: Sequence 📘";
+  newWord();
+}
+
+function toggleDirection() {
+  directionENtoDE = !directionENtoDE;
+  dirBtn.innerText = directionENtoDE
+    ? "Direction: EN → DE 🌍"
+    : "Direction: DE → EN 🌎";
+  newWord();
+}
+
+function newWord() {
+  showBtn.style.display = "none";
+  correctBox.innerText = "";
+
+  if (randomMode) {
+    const i = Math.floor(Math.random() * words.length);
+    currentWord = words[i];
+  } else {
+    currentWord = words[currentIndex];
+    currentIndex = (currentIndex + 1) % words.length;
+  }
+
+  setDisplayWord();
+}
+
+function setDisplayWord() {
+  let showWord, lang;
+
+  if (directionENtoDE) {
+    showWord = currentWord.en;
+    lang = "en-US";
+  } else {
+    showWord = currentWord.de;
+    lang = "de-DE";
+  }
+
+  word.innerText = showWord;
+  answerInput.value = "";
+  result.innerText = "";
+  lastLang = lang;
+
+  setTimeout(() => speak(showWord, lang), 200);
+}
+
+function checkAnswer() {
+  const user = answerInput.value.trim().toLowerCase();
+  let correct;
+
+  if (directionENtoDE) {
+    if (currentWord.art) {
+      correct = (currentWord.art + " " + currentWord.de).toLowerCase();
+    } else {
+      correct = currentWord.de.toLowerCase();
+    }
+  } else {
+    correct = currentWord.en.toLowerCase();
+  }
+
+  if (user === correct) {
+    score++;
+    result.innerText = "Correct ✅";
+    updateScore();
+    setTimeout(newWord, 1200);
+  } else {
+    result.innerText = "Wrong ❌";
+    showBtn.style.display = "inline-block";
+  }
+}
+
+function showCorrect() {
+  let correctWord, lang;
+
+  if (directionENtoDE) {
+    if (currentWord.art) {
+      correctWord = currentWord.art + " " + currentWord.de;
+    } else {
+      correctWord = currentWord.de;
+    }
+    lang = "de-DE";
+  } else {
+    correctWord = currentWord.en;
+    lang = "en-US";
+  }
+
+  correctBox.innerText = "Correct: " + correctWord;
+  speak(correctWord, lang);
+
+  setTimeout(() => {
+    correctBox.innerText = "";
+    answerInput.value = "";
+    result.innerText = "Try Again ✍️";
+    setDisplayWord();
+  }, 3000);
+}
+
+function updateScore() {
+  document.getElementById("score").innerText = "Score: " + score;
+}
+
+newWord();
+</script>
+
+</body>
+</html>
